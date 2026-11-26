@@ -12,16 +12,22 @@ jobs:
     strategy:
       matrix:
         os: [ 'ubuntu-latest', 'macos-latest' ]
-        python-version: [ '3.10', '3.11', '3.12', '3.13', '3.14' ]
+        python-version: [ 'latest', 'oldest' ]
 
-    name: ${{matrix.os}}, Python ${{ matrix.python-version }}
+    name: ${{matrix.os}}, ${{ matrix.python-version }} Python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Find supported Python
+        uses: BiocPy/find-supported-python@v1
+        id: find-version
+        with:
+          which: ${{ matrix.python-version }}
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ steps.find-version.outputs.version }}
           cache: 'pip'
 
       - name: Get latest CMake
