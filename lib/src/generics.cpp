@@ -556,6 +556,15 @@ pybind11::object generic_query_all(
     }
 } 
 
+/**************************
+ ********* Saving *********
+ **************************/
+
+void generic_save_index(std::uintptr_t prebuilt_ptr, std::string prefix) {
+    const auto& prebuilt = knncolle_py::cast_prebuilt(prebuilt_ptr)->ptr;
+    prebuilt->save(prefix);
+}
+
 /*********************************
  ********* Init function *********
  *********************************/
@@ -570,4 +579,5 @@ void init_generics(pybind11::module& m) {
     m.def("generic_query_knn", &generic_query_knn);
     m.def("generic_find_all", &generic_find_all);
     m.def("generic_query_all", &generic_query_all);
+    m.def("generic_save_index", &generic_save_index);
 }
