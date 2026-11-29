@@ -11,8 +11,9 @@
 #include <string>
 
 std::uintptr_t load_index(std::string prefix) {
-    auto ptr = knncolle::load_prebuilt_raw<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance>(prefix);
-    return reinterpret_cast<std::uintptr_t>(static_cast<void*>(ptr));
+    auto tmp = std::make_unique<knncolle_py::WrappedPrebuilt>();
+    tmp->ptr.reset(knncolle::load_prebuilt_raw<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance>(prefix));
+    return reinterpret_cast<std::uintptr_t>(static_cast<void*>(tmp.release()));
 }
 
 void initialize_load_index_registry() {
@@ -49,7 +50,7 @@ void initialize_load_index_registry() {
 
     reg[knncolle_annoy::annoy_prebuilt_save_name] = [](const std::filesystem::path& dir) -> PrebuiltPtr {
         auto config = knncolle_annoy::load_annoy_prebuilt_types(dir);
-        if (config.index != knncolle::get_numeric_type<int>()) {
+        if (config.index != knncolle::get_numeric_type<std::uint32_t>()) {
             throw std::runtime_error("unexpected type for the Annoy index");
         }
         if (config.data != knncolle::get_numeric_type<float>()) {

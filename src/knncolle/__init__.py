@@ -25,10 +25,12 @@ from ._find_knn import find_knn, FindKnnResults
 from ._find_neighbors import find_neighbors, FindNeighborsResults
 from ._hnsw import HnswParameters, HnswIndex
 from ._kmknn import KmknnParameters, KmknnIndex
+from ._load_index import load_index, get_load_generic_index_registry, register_load_generic_index_class, register_load_index_function
 from ._query_distance import query_distance
 from ._query_knn import query_knn, QueryKnnResults
 from ._query_neighbors import query_neighbors, QueryNeighborsResults
 from ._vptree import VptreeParameters, VptreeIndex
+from ._save_index import save_index
 
 
 def includes() -> str:
