@@ -64,6 +64,14 @@ inline const WrappedPrebuilt* cast_prebuilt(uintptr_t ptr) {
     return static_cast<const WrappedPrebuilt*>(reinterpret_cast<void*>(ptr));
 }
 
+/**
+ * @param ptr Stored pointer to the registry from `knncolle::load_prebuilt_registry()`.
+ * @return Pointer to the registry.
+ */
+inline std::remove_reference_t<decltype(knncolle::load_prebuilt_registry<Index, MatrixValue, Distance>())>* cast_load_prebuilt_registry(std::uintptr_t ptr) {
+    return static_cast<std::remove_reference_t<decltype(knncolle::load_prebuilt_registry<Index, MatrixValue, Distance>())>*>(reinterpret_cast<void*>(ptr));
+}
+
 }
 
 #endif

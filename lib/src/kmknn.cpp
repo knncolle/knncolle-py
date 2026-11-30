@@ -14,14 +14,16 @@ std::uintptr_t create_kmknn_builder(std::string distance) {
     if (distance == "Manhattan") {
         tmp->ptr.reset(
             new knncolle_kmknn::KmknnBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance>(
-                std::make_shared<knncolle::ManhattanDistance<knncolle_py::MatrixValue, knncolle_py::Distance> >()
+                std::make_shared<knncolle::ManhattanDistance<knncolle_py::MatrixValue, knncolle_py::Distance> >(),
+                std::make_shared<knncolle::ManhattanDistance<knncolle_py::Distance, knncolle_py::Distance> >()
             )
         );
 
     } else if (distance == "Euclidean") {
         tmp->ptr.reset(
             new knncolle_kmknn::KmknnBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance>(
-                std::make_shared<knncolle::EuclideanDistance<knncolle_py::MatrixValue, knncolle_py::Distance> >()
+                std::make_shared<knncolle::EuclideanDistance<knncolle_py::MatrixValue, knncolle_py::Distance> >(),
+                std::make_shared<knncolle::EuclideanDistance<knncolle_py::Distance, knncolle_py::Distance> >()
             )
         );
 
@@ -29,7 +31,8 @@ std::uintptr_t create_kmknn_builder(std::string distance) {
         tmp->ptr.reset(
             new knncolle::L2NormalizedBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance, knncolle_py::MatrixValue>(
                 std::make_shared<knncolle_kmknn::KmknnBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance> >(
-                    std::make_shared<knncolle::EuclideanDistance<knncolle_py::MatrixValue, knncolle_py::Distance> >()
+                    std::make_shared<knncolle::EuclideanDistance<knncolle_py::MatrixValue, knncolle_py::Distance> >(),
+                    std::make_shared<knncolle::EuclideanDistance<knncolle_py::Distance, knncolle_py::Distance> >()
                 )
             )
         );

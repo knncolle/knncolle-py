@@ -6,6 +6,10 @@
 
 #include "sanisizer/sanisizer.hpp"
 
+#include "mattress.h"
+#include "tatami/tatami.hpp"
+#include "knncolle_tatami/knncolle_tatami.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <optional>
@@ -19,7 +23,7 @@ void free_builder(std::uintptr_t builder_ptr) {
     delete knncolle_py::cast_builder(builder_ptr);
 }
 
-std::uintptr_t generic_build(std::uintptr_t builder_ptr, const DataMatrix& data) {
+std::uintptr_t generic_build_numpy(std::uintptr_t builder_ptr, const DataMatrix& data) {
     auto buffer = data.request();
 
     // All input NumPy matrices are row-major layouts with observations in rows,
@@ -30,6 +34,25 @@ std::uintptr_t generic_build(std::uintptr_t builder_ptr, const DataMatrix& data)
     auto builder = knncolle_py::cast_builder(builder_ptr);
     auto tmp = std::make_unique<knncolle_py::WrappedPrebuilt>();
     tmp->ptr.reset(builder->ptr->build_raw(knncolle::SimpleMatrix(ndim, nobs, static_cast<const knncolle_py::MatrixValue*>(buffer.ptr))));
+
+    return reinterpret_cast<std::uintptr_t>(static_cast<void*>(tmp.release()));
+}
+
+std::uintptr_t generic_build_mattress(std::uintptr_t builder_ptr, std::uintptr_t data) {
+    knncolle_tatami::Matrix<
+        knncolle_py::Index,
+        knncolle_py::MatrixValue,
+        mattress::MatrixValue,
+        mattress::MatrixIndex,
+        const tatami::Matrix<mattress::MatrixValue, mattress::MatrixIndex>*
+    > wrapper(
+        mattress::cast(data)->ptr.get(),
+        true
+    );
+
+    auto builder = knncolle_py::cast_builder(builder_ptr);
+    auto tmp = std::make_unique<knncolle_py::WrappedPrebuilt>();
+    tmp->ptr.reset(builder->ptr->build_raw(wrapper));
 
     return reinterpret_cast<std::uintptr_t>(static_cast<void*>(tmp.release()));
 }
@@ -48,9 +71,9 @@ knncolle_py::Index generic_num_dims(std::uintptr_t prebuilt_ptr) {
     return prebuilt->num_dimensions();
 }
 
-/*********************************
- ********* KNN functions *********
- *********************************/
+/****************************
+ ********* find_knn *********
+ ****************************/
 
 template<typename Value_>
 using OutputMatrix = pybind11::array_t<Value_, pybind11::array::c_style>;
@@ -238,9 +261,95 @@ pybind11::object generic_find_knn(
     }
 } 
 
-pybind11::object generic_query_knn(
+/*****************************
+ ********* query_knn *********
+ *****************************/
+
+class NumpyQuery {
+private:
+    const knncolle_py::MatrixValue* my_ptr;
+    knncolle_py::Index my_nobs;
+    std::size_t my_ndim;
+
+public:
+    NumpyQuery(const DataMatrix& data) {
+        const auto& req = data.request();
+        const auto& shape = req.shape;
+        if (shape.size() != 2) {
+            throw std::runtime_error("expected query data to have two dimensions");
+        }
+        my_nobs = sanisizer::cast<knncolle_py::Index>(shape[0]);
+        my_ndim = sanisizer::cast<std::size_t>(shape[1]);
+        my_ptr = static_cast<const knncolle_py::MatrixValue*>(req.ptr);
+        sanisizer::product<std::size_t>(my_nobs, my_ndim);
+    }
+
+    auto ndim() const {
+        return my_ndim;
+    }
+
+    auto nobs() const {
+        return my_nobs;
+    }
+
+public:
+    struct Workspace {
+        knncolle_py::Index counter = 0;
+    };
+
+    Workspace create_workspace(knncolle_py::Index start, knncolle_py::Index) const {
+        Workspace output;
+        output.counter = start;
+        return output;
+    }
+
+    const knncolle_py::MatrixValue* next(Workspace& work) const {
+        return my_ptr + sanisizer::product_unsafe<std::size_t>((work.counter++), my_ndim);
+    }
+};
+
+class MattressQuery {
+private:
+    const tatami::Matrix<mattress::MatrixValue, mattress::MatrixIndex>& my_mat;
+    knncolle_py::Index my_nobs;
+    std::size_t my_ndim;
+
+public:
+    MattressQuery(const tatami::Matrix<mattress::MatrixValue, mattress::MatrixIndex>& mat) : my_mat(mat) {
+        my_nobs = sanisizer::cast<knncolle_py::Index>(my_mat.nrow());
+        my_ndim = my_mat.ncol(); // tatami indices are guaranteed to fit in a size_t.
+    }
+
+    auto ndim() const {
+        return my_ndim;
+    }
+
+    auto nobs() const {
+        return my_nobs;
+    }
+
+public:
+    struct Workspace {
+        std::vector<mattress::MatrixValue> buffer;
+        std::unique_ptr<tatami::OracularDenseExtractor<mattress::MatrixValue, mattress::MatrixIndex> > ext;
+    };
+
+    Workspace create_workspace(knncolle_py::Index start, knncolle_py::Index length) const {
+        Workspace output;
+        output.ext = tatami::consecutive_extractor<false, mattress::MatrixValue, mattress::MatrixIndex>(my_mat, true, start, length);
+        tatami::resize_container_to_Index_size(output.buffer, my_ndim); 
+        return output;
+    }
+
+    const knncolle_py::MatrixValue* next(Workspace& work) const {
+        return work.ext->fetch(work.buffer.data());
+    }
+};
+
+template<class Query_>
+pybind11::object generic_query_knn_base(
     std::uintptr_t prebuilt_ptr,
-    const DataMatrix& query,
+    const Query_& query,
     const NeighborVector& num_neighbors,
     const bool force_variable_neighbors,
     const int num_threads,
@@ -253,10 +362,8 @@ pybind11::object generic_query_knn(
     const auto ndim = prebuilt->num_dimensions();
 
     // Remember, all input NumPy matrices are row-major layouts with observations in rows.
-    auto buf_info = query.request();
-    const auto nquery = buf_info.shape[0];
-    const auto query_ptr = static_cast<const knncolle_py::MatrixValue*>(buf_info.ptr);
-    if (!sanisizer::is_equal(buf_info.shape[1], ndim)) {
+    const auto nquery = query.nobs();
+    if (!sanisizer::is_equal(query.ndim(), ndim)) {
         throw std::runtime_error("mismatch in dimensionality between index and 'query'");
     }
 
@@ -316,13 +423,13 @@ pybind11::object generic_query_knn(
 
     knncolle::parallelize(num_threads, nquery, [&](int, knncolle_py::Index start, knncolle_py::Index length) {
         auto searcher = prebuilt->initialize();
+        auto qwork = query.create_workspace(start, length);
         std::vector<knncolle_py::Index> tmp_i;
         std::vector<knncolle_py::MatrixValue> tmp_d;
 
         for (knncolle_py::Index o = start, end = start + length; o < end; ++o) {
-            const auto query_offset = sanisizer::product_unsafe<std::size_t>(o, ndim);
             searcher->search(
-                query_ptr + query_offset,
+                query.next(qwork),
                 (is_k_variable ? variable_k[o] : const_k),
                 (report_index ? &tmp_i : NULL),
                 (report_distance ? &tmp_d : NULL)
@@ -381,6 +488,50 @@ pybind11::object generic_query_knn(
         }
         return output;
     }
+}
+
+pybind11::object generic_query_knn_numpy(
+    std::uintptr_t prebuilt_ptr,
+    const DataMatrix& query,
+    const NeighborVector& num_neighbors,
+    const bool force_variable_neighbors,
+    const int num_threads,
+    const bool last_distance_only,
+    bool report_index,
+    bool report_distance
+) {
+    return generic_query_knn_base(
+        prebuilt_ptr,
+        NumpyQuery(query),
+        num_neighbors,
+        force_variable_neighbors,
+        num_threads,
+        last_distance_only,
+        report_index,
+        report_distance
+    );
+}
+
+pybind11::object generic_query_knn_mattress(
+    std::uintptr_t prebuilt_ptr,
+    std::uintptr_t query_ptr,
+    const NeighborVector& num_neighbors,
+    const bool force_variable_neighbors,
+    const int num_threads,
+    const bool last_distance_only,
+    bool report_index,
+    bool report_distance
+) {
+    return generic_query_knn_base(
+        prebuilt_ptr,
+        MattressQuery(*(mattress::cast(query_ptr)->ptr)),
+        num_neighbors,
+        force_variable_neighbors,
+        num_threads,
+        last_distance_only,
+        report_index,
+        report_distance
+    );
 }
 
 /***********************************
@@ -476,9 +627,10 @@ pybind11::object generic_find_all(
     }
 } 
 
-pybind11::object generic_query_all(
+template<class Query_>
+pybind11::object generic_query_all_base(
     std::uintptr_t prebuilt_ptr, 
-    const DataMatrix& query,
+    const Query_& query,
     const ThresholdVector& thresholds,
     const int num_threads,
     const bool report_index,
@@ -488,10 +640,8 @@ pybind11::object generic_query_all(
     const auto ndim = prebuilt->num_dimensions();
 
     // Remember, all input NumPy matrices are row-major layouts with observations in rows.
-    auto buf_info = query.request();
-    const auto nquery = sanisizer::cast<knncolle_py::Index>(buf_info.shape[0]);
-    const auto query_ptr = static_cast<const knncolle_py::MatrixValue*>(buf_info.ptr);
-    if (!sanisizer::is_equal(buf_info.shape[1], ndim)) {
+    const auto nquery = query.nobs();
+    if (!sanisizer::is_equal(query.ndim(), ndim)) {
         throw std::runtime_error("mismatch in dimensionality between index and 'query'");
     }
 
@@ -520,10 +670,10 @@ pybind11::object generic_query_all(
             return;
         }
 
+        auto qwork = query.create_workspace(start, length);
         for (knncolle_py::Index o = start, end = start + length; o < end; ++o) {
-            const auto current_ptr = query_ptr + sanisizer::product_unsafe<std::size_t>(o, ndim);
             auto count = searcher->search_all(
-                current_ptr,
+                query.next(qwork),
                 threshold_ptr[multiple_thresholds ? o : 0],
                 (report_index ? &out_i[o] : NULL),
                 (report_distance ? &out_d[o] : NULL)
@@ -556,18 +706,67 @@ pybind11::object generic_query_all(
     }
 } 
 
+pybind11::object generic_query_all_numpy(
+    std::uintptr_t prebuilt_ptr, 
+    const DataMatrix& query,
+    const ThresholdVector& thresholds,
+    const int num_threads,
+    const bool report_index,
+    const bool report_distance
+) {
+    return generic_query_all_base(
+        prebuilt_ptr,
+        NumpyQuery(query),
+        thresholds,
+        num_threads,
+        report_index,
+        report_distance
+    );
+}
+
+pybind11::object generic_query_all_mattress(
+    std::uintptr_t prebuilt_ptr, 
+    std::uintptr_t query_ptr,
+    const ThresholdVector& thresholds,
+    const int num_threads,
+    const bool report_index,
+    const bool report_distance
+) {
+    return generic_query_all_base(
+        prebuilt_ptr,
+        MattressQuery(*(mattress::cast(query_ptr)->ptr)),
+        thresholds,
+        num_threads,
+        report_index,
+        report_distance
+    );
+}
+
+/**************************
+ ********* Saving *********
+ **************************/
+
+void generic_save_index(std::uintptr_t prebuilt_ptr, std::string prefix) {
+    const auto& prebuilt = knncolle_py::cast_prebuilt(prebuilt_ptr)->ptr;
+    prebuilt->save(prefix);
+}
+
 /*********************************
  ********* Init function *********
  *********************************/
 
 void init_generics(pybind11::module& m) {
     m.def("free_builder", &free_builder);
-    m.def("generic_build", &generic_build);
+    m.def("generic_build_numpy", &generic_build_numpy);
+    m.def("generic_build_mattress", &generic_build_mattress);
     m.def("free_prebuilt", &free_prebuilt);
     m.def("generic_num_obs", &generic_num_obs);
     m.def("generic_num_dims", &generic_num_dims);
     m.def("generic_find_knn", &generic_find_knn);
-    m.def("generic_query_knn", &generic_query_knn);
+    m.def("generic_query_knn_numpy", &generic_query_knn_numpy);
+    m.def("generic_query_knn_mattress", &generic_query_knn_mattress);
     m.def("generic_find_all", &generic_find_all);
-    m.def("generic_query_all", &generic_query_all);
+    m.def("generic_query_all_numpy", &generic_query_all_numpy);
+    m.def("generic_query_all_mattress", &generic_query_all_mattress);
+    m.def("generic_save_index", &generic_save_index);
 }

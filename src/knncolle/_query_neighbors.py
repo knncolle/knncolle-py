@@ -1,5 +1,5 @@
 from functools import singledispatch
-from typing import Sequence, Optional, Union
+from typing import Sequence, Optional, Union, Any
 from dataclasses import dataclass
 import numpy
 
@@ -46,7 +46,8 @@ def query_neighbors(
 
         query:
             Matrix of coordinates for the query observations.
-            This should be a double-precision row-major NumPy matrix where the rows are dimensions and columns are observations.
+            This is usually a double-precision row-major NumPy matrix where the rows are dimensions and columns are observations;
+            otherwise, it can be any matrix-like object that is supported by :py:func:`~mattress.initialize`.
             The number of dimensions should be consistent with that in ``X``.
 
         threshold:
@@ -90,19 +91,34 @@ def query_neighbors(
 @query_neighbors.register
 def _query_neighbors_generic(
     X: GenericIndex,
-    query: numpy.ndarray,
+    query: Any,
     threshold: Union[float, Sequence],
     num_threads: int = 1,
     get_index: bool = True,
     get_distance: bool = True,
     **kwargs
 ) -> QueryNeighborsResults:
-    idx, dist = lib.generic_query_all(
-        X.ptr, 
-        query,
-        process_threshold(threshold),
-        num_threads, 
-        get_index,
-        get_distance
-    )
+    threshold_info = process_threshold(threshold)
+
+    if isinstance(query, numpy.ndarray):
+        idx, dist = lib.generic_query_all_numpy(
+            X.ptr, 
+            query,
+            threshold_info,
+            num_threads, 
+            get_index,
+            get_distance
+        )
+    else:
+        import mattress
+        qix = mattress.initialize(query)
+        idx, dist = lib.generic_query_all_mattress(
+            X.ptr, 
+            qix.ptr,
+            threshold_info,
+            num_threads, 
+            get_index,
+            get_distance
+        )
+
     return QueryNeighborsResults(index = idx, distance = dist)

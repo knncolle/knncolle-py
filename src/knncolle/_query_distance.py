@@ -24,7 +24,8 @@ def query_distance(
 
         query:
             Matrix of coordinates for the query observations.
-            This should be a double-precision row-major NumPy matrix where the rows are dimensions and columns are observations.
+            This is usually a double-precision row-major NumPy matrix where the rows are dimensions and columns are observations;
+            otherwise, it can be any matrix-like object that is supported by :py:func:`~mattress.initialize`.
             The number of dimensions should be consistent with that in ``X``.
 
         num_neighbors:
@@ -66,13 +67,28 @@ def _query_distance_generic(
     **kwargs
 ) -> numpy.ndarray:
     num_neighbors, force_variable = process_num_neighbors(num_neighbors)
-    return lib.generic_query_knn(
-        X.ptr, 
-        query,
-        num_neighbors,
-        force_variable,
-        num_threads, 
-        True,
-        False,
-        False
-    )
+
+    if isinstance(query, numpy.ndarray):
+        return lib.generic_query_knn_numpy(
+            X.ptr, 
+            query,
+            num_neighbors,
+            force_variable,
+            num_threads, 
+            True,
+            False,
+            False
+        )
+    else: 
+        import mattress
+        qix = mattress.initialize(query)
+        return lib.generic_query_knn_mattress(
+            X.ptr, 
+            qix.ptr,
+            num_neighbors,
+            force_variable,
+            num_threads, 
+            True,
+            False,
+            False
+        )

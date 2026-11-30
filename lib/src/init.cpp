@@ -8,6 +8,7 @@ void init_generics(pybind11::module&);
 void init_hnsw(pybind11::module&);
 void init_kmknn(pybind11::module&);
 void init_vptree(pybind11::module&);
+void init_load_prebuilt(pybind11::module&);
 
 PYBIND11_MODULE(_lib_knncolle, m) {
     init_annoy(m);
@@ -16,4 +17,5 @@ PYBIND11_MODULE(_lib_knncolle, m) {
     init_hnsw(m);
     init_kmknn(m);
     init_vptree(m);
+    init_load_prebuilt(m);
 }
