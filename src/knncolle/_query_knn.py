@@ -1,5 +1,5 @@
 from functools import singledispatch
-from typing import Sequence, Optional, Union
+from typing import Sequence, Optional, Union, Any
 from dataclasses import dataclass
 import numpy
 
@@ -51,7 +51,8 @@ def query_knn(
 
         query:
             Matrix of coordinates for the query observations.
-            This should be a double-precision row-major NumPy matrix where the rows are dimensions and columns are observations.
+            This is usually a double-precision row-major NumPy matrix where the rows are dimensions and columns are observations;
+            otherwise, it can be any matrix-like object that is supported by :py:func:`~mattress.initialize`.
             The number of dimensions should be consistent with that in ``X``.
 
         num_neighbors:
@@ -101,7 +102,7 @@ def query_knn(
 @query_knn.register
 def _query_knn_generic(
     X: GenericIndex,
-    query: numpy.ndarray,
+    query: Any,
     num_neighbors: Union[int, Sequence],
     num_threads: int = 1,
     get_index: bool = True,
@@ -109,14 +110,30 @@ def _query_knn_generic(
     **kwargs
 ) -> QueryKnnResults:
     num_neighbors, force_variable = process_num_neighbors(num_neighbors)
-    idx, dist = lib.generic_query_knn(
-        X.ptr, 
-        query,
-        num_neighbors,
-        force_variable,
-        num_threads, 
-        False,
-        get_index,
-        get_distance
-    )
+
+    if isinstance(query, numpy.ndarray):
+        idx, dist = lib.generic_query_knn_numpy(
+            X.ptr, 
+            query,
+            num_neighbors,
+            force_variable,
+            num_threads, 
+            False,
+            get_index,
+            get_distance
+        )
+    else: 
+        import mattress
+        qix = mattress.initialize(query)
+        idx, dist = lib.generic_query_knn_mattress(
+            X.ptr, 
+            qix.ptr,
+            num_neighbors,
+            force_variable,
+            num_threads, 
+            False,
+            get_index,
+            get_distance
+        )
+
     return QueryKnnResults(index = idx, distance = dist)

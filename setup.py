@@ -26,6 +26,7 @@ class build_ext(build_ext_orig):
 
         if not os.path.exists(build_temp):
             import assorthead
+            import mattress
             import pybind11
             import sys
             cmd = [ 
@@ -34,7 +35,8 @@ class build_ext(build_ext_orig):
                 "-B", build_temp,
                 "-Dpybind11_DIR=" + os.path.join(os.path.dirname(pybind11.__file__), "share", "cmake", "pybind11"),
                 "-DPYBIND11_PYTHON_VERSION=" + str(sys.version_info.major) + "." + str(sys.version_info.minor) + "." + str(sys.version_info.micro),
-                "-DASSORTHEAD_INCLUDE_DIR=" + assorthead.includes()
+                "-DASSORTHEAD_INCLUDE_DIR=" + assorthead.includes(),
+                "-DMATTRESS_INCLUDE_DIR=" + mattress.includes()
             ]
             if os.name != "nt":
                 cmd.append("-DCMAKE_BUILD_TYPE=Release")
