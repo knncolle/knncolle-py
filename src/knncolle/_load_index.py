@@ -13,6 +13,19 @@ from ._vptree import VptreeIndex
 _loading_globals = { "generic": {}, "other": {} }
 
 
+_initialized = False
+def _initialize_loaders():
+    global _initialized
+    if not _initialized:
+        lib.initialize_load_index_registry()
+        register_load_generic_index_class("knncolle_annoy::Annoy", AnnoyIndex)
+        register_load_generic_index_class("knncolle::Bruteforce", ExhaustiveIndex)
+        register_load_generic_index_class("knncolle_hnsw::Hnsw", HnswIndex)
+        register_load_generic_index_class("knncolle_kmknn::Kmknn", KmknnIndex)
+        register_load_generic_index_class("knncolle::Vptree", VptreeIndex)
+        _initialized = True
+
+
 def load_index(dir: str, **kwargs) -> Index:
     """
     Load a :py:class:`~knncolle.Index` object from its on-disk representation back into the current Python session. 
@@ -58,6 +71,7 @@ def load_index(dir: str, **kwargs) -> Index:
         with open(os.path.join(dir, "INDEX", "ALGORITHM"), "r") as handle:
             algo = handle.read()
 
+    _initialize_loaders()
     ptr = lib.load_index(dir)
     try:
         return _loading_globals["generic"][algo](ptr, **kwargs)
@@ -82,7 +96,7 @@ def get_load_generic_index_registry() -> int:
 
 def register_load_generic_index_class(name: str, cls: Callable):
     """
-    Register a constructor for a :py:class:`~kncolle.GenericIndex` subclass.
+    Register a constructor for a :py:class:`~knncolle.GenericIndex` subclass.
     This will be used by :py:func:`~load_index` to load the corresponding on-disk representation into the current Python session.
 
     Args:
@@ -103,7 +117,7 @@ def register_load_generic_index_class(name: str, cls: Callable):
 
 def register_load_index_function(name: str, fun: Callable):
     """
-    Register a function to load a :py:class:`~kncolle.Index` subclass from its on-disk representation in :py:func:`~load_index`.
+    Register a function to load an :py:class:`~knncolle.Index` subclass from its on-disk representation in :py:func:`~load_index`.
 
     Args:
         name:
@@ -122,9 +136,5 @@ def register_load_index_function(name: str, fun: Callable):
     other_globals[name] = fun
 
 
-lib.initialize_load_index_registry()
-register_load_generic_index_class("knncolle_annoy::Annoy", AnnoyIndex)
-register_load_generic_index_class("knncolle::Bruteforce", ExhaustiveIndex)
-register_load_generic_index_class("knncolle_hnsw::Hnsw", HnswIndex)
-register_load_generic_index_class("knncolle_kmknn::Kmknn", KmknnIndex)
-register_load_generic_index_class("knncolle::Vptree", VptreeIndex)
+
+
