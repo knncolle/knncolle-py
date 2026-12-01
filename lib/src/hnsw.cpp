@@ -16,7 +16,7 @@ std::uintptr_t create_hnsw_builder(int nlinks, int ef_construct, int ef_search, 
 
     if (distance == "Manhattan") {
         tmp->ptr.reset(
-            new knncolle_hnsw::HnswBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance>(
+            new knncolle_hnsw::HnswBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance>(
                 knncolle_hnsw::makeManhattanDistanceConfig(),
                 opt
             )
@@ -24,7 +24,7 @@ std::uintptr_t create_hnsw_builder(int nlinks, int ef_construct, int ef_search, 
 
     } else if (distance == "Euclidean") {
         tmp->ptr.reset(
-            new knncolle_hnsw::HnswBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance>(
+            new knncolle_hnsw::HnswBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance>(
                 knncolle_hnsw::makeEuclideanDistanceConfig(),
                 opt
             )
@@ -32,8 +32,8 @@ std::uintptr_t create_hnsw_builder(int nlinks, int ef_construct, int ef_search, 
 
     } else if (distance == "Cosine") {
         tmp->ptr.reset(
-            new knncolle::L2NormalizedBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance, knncolle_py::MatrixValue>(
-                std::make_shared<knncolle_hnsw::HnswBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance> >(
+            new knncolle::L2NormalizedBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance, knncolle_py::Data>(
+                std::make_shared<knncolle_hnsw::HnswBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance> >(
                     knncolle_hnsw::makeEuclideanDistanceConfig(),
                     opt
                 )

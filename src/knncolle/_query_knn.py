@@ -112,28 +112,22 @@ def _query_knn_generic(
     num_neighbors, force_variable = process_num_neighbors(num_neighbors)
 
     if isinstance(query, numpy.ndarray):
-        idx, dist = lib.generic_query_knn_numpy(
-            X.ptr, 
-            query,
-            num_neighbors,
-            force_variable,
-            num_threads, 
-            False,
-            get_index,
-            get_distance
-        )
+        fun = lib.generic_query_knn_numpy
     else: 
         import mattress
-        qix = mattress.initialize(query)
-        idx, dist = lib.generic_query_knn_mattress(
-            X.ptr, 
-            qix.ptr,
-            num_neighbors,
-            force_variable,
-            num_threads, 
-            False,
-            get_index,
-            get_distance
-        )
+        qix = mattress.initialize(query) # hold a reference to avoid GC
+        query = qix.ptr
+        fun = lib.generic_query_knn_mattress
+
+    idx, dist = fun(
+        X.ptr, 
+        query,
+        num_neighbors,
+        force_variable,
+        num_threads,
+        False,
+        get_index,
+        get_distance
+    )
 
     return QueryKnnResults(index = idx, distance = dist)

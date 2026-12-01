@@ -39,10 +39,12 @@ def build_index(param: Parameters, x: Any, **kwargs) -> Index:
     builder, cls = define_builder(param)
 
     if isinstance(x, numpy.ndarray):
-        prebuilt = lib.generic_build_numpy(builder.ptr, x)
+        fun = lib.generic_build_numpy
     else:
         import mattress
-        ix = mattress.initialize(x)
-        prebuilt = lib.generic_build_mattress(builder.ptr, ix.ptr)
+        host = mattress.initialize(x) # hold reference to avoid GC.
+        x = host.ptr
+        fun = lib.generic_build_mattress
 
+    prebuilt = fun(builder.ptr, x)
     return cls(prebuilt)

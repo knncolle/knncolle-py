@@ -101,24 +101,20 @@ def _query_neighbors_generic(
     threshold_info = process_threshold(threshold)
 
     if isinstance(query, numpy.ndarray):
-        idx, dist = lib.generic_query_all_numpy(
-            X.ptr, 
-            query,
-            threshold_info,
-            num_threads, 
-            get_index,
-            get_distance
-        )
+        fun = lib.generic_query_all_numpy
     else:
         import mattress
-        qix = mattress.initialize(query)
-        idx, dist = lib.generic_query_all_mattress(
-            X.ptr, 
-            qix.ptr,
-            threshold_info,
-            num_threads, 
-            get_index,
-            get_distance
-        )
+        qix = mattress.initialize(query) # hold a reference to avoid GC
+        query = qix.ptr
+        fun = lib.generic_query_all_mattress
+
+    idx, dist = fun(
+        X.ptr, 
+        query,
+        threshold_info,
+        num_threads,
+        get_index,
+        get_distance
+    )
 
     return QueryNeighborsResults(index = idx, distance = dist)

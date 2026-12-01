@@ -13,7 +13,12 @@ find_package(pybind11 CONFIG)
 pybind11_add_module(knncolle_py
     src/annoy.cpp
     src/exhaustive.cpp
-    src/generics.cpp
+    src/generic_build_index.cpp
+    src/generic_find_all.cpp
+    src/generic_find_knn.cpp
+    src/generic_query_all.cpp
+    src/generic_query_knn.cpp
+    src/generic_save_index.cpp
     src/hnsw.cpp
     src/init.cpp
     src/kmknn.cpp

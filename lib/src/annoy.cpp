@@ -15,15 +15,15 @@ std::uintptr_t create_annoy_builder(int num_trees, double search_mult, std::stri
     auto tmp = std::make_unique<knncolle_py::WrappedBuilder>();
 
     if (distance == "Manhattan") {
-        tmp->ptr.reset(new knncolle_annoy::AnnoyBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance, Annoy::Manhattan>(opt));
+        tmp->ptr.reset(new knncolle_annoy::AnnoyBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance, Annoy::Manhattan>(opt));
 
     } else if (distance == "Euclidean") {
-        tmp->ptr.reset(new knncolle_annoy::AnnoyBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance, Annoy::Euclidean>(opt));
+        tmp->ptr.reset(new knncolle_annoy::AnnoyBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance, Annoy::Euclidean>(opt));
 
     } else if (distance == "Cosine") {
         tmp->ptr.reset(
-            new knncolle::L2NormalizedBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance, knncolle_py::MatrixValue>(
-                std::make_shared<knncolle_annoy::AnnoyBuilder<knncolle_py::Index, knncolle_py::MatrixValue, knncolle_py::Distance, Annoy::Euclidean> >(opt)
+            new knncolle::L2NormalizedBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance, knncolle_py::Data>(
+                std::make_shared<knncolle_annoy::AnnoyBuilder<knncolle_py::Index, knncolle_py::Data, knncolle_py::Distance, Annoy::Euclidean> >(opt)
             )
         );
 

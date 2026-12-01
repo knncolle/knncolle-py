@@ -20,13 +20,22 @@ typedef double Distance;
 /**
  * Type of the input matrix data.
  */
-typedef double MatrixValue;
+typedef double Data;
+
+/**
+ * @cond
+ */
+// Back-compatibility.
+typedef Data MatrixValue;
+/**
+ * @endcond
+ */
 
 /**
  * Type for the matrix inputs into the **knncolle** interface.
- * Indices are unsigned 32-bit points while values are double-precision.
+ * Indices are unsigned 32-bit integers while values are double-precision.
  */
-typedef knncolle::Matrix<Index, MatrixValue> Matrix;
+typedef knncolle::Matrix<Index, Data> Matrix;
 
 /**
  * @brief Wrapper for the builder factory.
@@ -35,7 +44,7 @@ struct WrappedBuilder {
     /**
      * Pointer to an algorithm-specific `knncolle::Builder`.
      */
-    std::shared_ptr<knncolle::Builder<Index, MatrixValue, Distance> > ptr;
+    std::shared_ptr<knncolle::Builder<Index, Data, Distance> > ptr;
 };
 
 /**
@@ -53,7 +62,7 @@ struct WrappedPrebuilt {
     /**
      * Pointer to a `knncolle::Prebuilt` containing a prebuilt search index.
      */
-    std::shared_ptr<knncolle::Prebuilt<Index, MatrixValue, Distance> > ptr;
+    std::shared_ptr<knncolle::Prebuilt<Index, Data, Distance> > ptr;
 };
 
 /**
@@ -68,8 +77,8 @@ inline const WrappedPrebuilt* cast_prebuilt(uintptr_t ptr) {
  * @param ptr Stored pointer to the registry from `knncolle::load_prebuilt_registry()`.
  * @return Pointer to the registry.
  */
-inline std::remove_reference_t<decltype(knncolle::load_prebuilt_registry<Index, MatrixValue, Distance>())>* cast_load_prebuilt_registry(std::uintptr_t ptr) {
-    return static_cast<std::remove_reference_t<decltype(knncolle::load_prebuilt_registry<Index, MatrixValue, Distance>())>*>(reinterpret_cast<void*>(ptr));
+inline std::remove_reference_t<decltype(knncolle::load_prebuilt_registry<Index, Data, Distance>())>* cast_load_prebuilt_registry(std::uintptr_t ptr) {
+    return static_cast<std::remove_reference_t<decltype(knncolle::load_prebuilt_registry<Index, Data, Distance>())>*>(reinterpret_cast<void*>(ptr));
 }
 
 }
