@@ -5,10 +5,11 @@
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Contributing" href="contributing.html"><link rel="prev" title="Contents" href="index.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Python bindings to knncolle - knncolle unknown documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -287,7 +288,7 @@ This is inspired by the <a class="reference external" href="https://bioconductor
 <span class="c1">##        [796, 158,  11, ..., 606, 815, 882]],</span>
 <span class="c1">##       shape=(1000, 10), dtype=uint32)</span>
 
-<span class="n">res</span><span class="o">.</span><span class="n">distance</span> <span class="c1"># distances to the neighbors in &#39;index&#39;</span>
+<span class="n">res</span><span class="o">.</span><span class="n">distance</span> <span class="c1"># distances to the neighbors in 'index'</span>
 <span class="c1">## array([[1.12512471, 1.12792771, 1.15229055, ..., 1.21499808, 1.2176659 ,</span>
 <span class="c1">##         1.23952456],</span>
 <span class="c1">##        [0.9988856 , 1.03782045, 1.08870223, ..., 1.16899062, 1.17007634,</span>
@@ -315,7 +316,7 @@ For example, we could use the <a class="reference external" href="https://github
 </div>
 <p>We can also tweak the search parameters in our <code class="docutils literal notranslate"><span class="pre">Parameters</span></code> object during or after its construction.
 For example, with the <a class="reference external" href="https://github.com/nmslib/hnswlib">hierarchical navigable small worlds</a> (HNSW) algorithm:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">h_params</span> <span class="o">=</span> <span class="n">knncolle</span><span class="o">.</span><span class="n">HnswParameters</span><span class="p">(</span><span class="n">num_links</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">distance</span><span class="o">=</span><span class="s2">&quot;Manhattan&quot;</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">h_params</span> <span class="o">=</span> <span class="n">knncolle</span><span class="o">.</span><span class="n">HnswParameters</span><span class="p">(</span><span class="n">num_links</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">distance</span><span class="o">=</span><span class="s2">"Manhattan"</span><span class="p">)</span>
 <span class="n">h_params</span><span class="o">.</span><span class="n">ef_construction</span> <span class="o">=</span> <span class="mi">150</span>
 <span class="n">h_idx</span> <span class="o">=</span> <span class="n">knncolle</span><span class="o">.</span><span class="n">build_index</span><span class="p">(</span><span class="n">h_params</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
 </pre></div>
@@ -329,7 +330,7 @@ More algorithms can be added by extending <strong>knncolle</strong> as described
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">q</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
 <span class="n">qres</span> <span class="o">=</span> <span class="n">knncolle</span><span class="o">.</span><span class="n">query_knn</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">num_neighbors</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
 
-<span class="n">qres</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">shape</span> <span class="c1"># each row is an observation in &#39;q&#39;</span>
+<span class="n">qres</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">shape</span> <span class="c1"># each row is an observation in 'q'</span>
 <span class="c1">## (50, 10)</span>
 <span class="n">qres</span><span class="o">.</span><span class="n">distance</span><span class="o">.</span><span class="n">shape</span>
 <span class="c1">## (50, 10)</span>
@@ -399,7 +400,7 @@ This exposes a shared pointer to the C+±allocated index via its <code class="do
 which can be interrogated as described in the <a class="reference external" href="https://github.com/knncolle/knncolle"><strong>knncolle</strong> documentation</a>.</p></li>
 </ol>
 <p>So, for example, the C++ code in our downstream package might look like this:</p>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&quot;knncolle_py.h&quot;</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"knncolle_py.h"</span>
 
 <span class="kt">int</span><span class="w"> </span><span class="nf">do_something</span><span class="p">(</span><span class="kt">uintptr_t</span><span class="w"> </span><span class="n">ptr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">prebuilt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">knncolle_py</span><span class="o">::</span><span class="n">cast_prebuilt</span><span class="p">(</span><span class="n">ptr</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">ptr</span><span class="p">;</span>
@@ -408,7 +409,7 @@ which can be interrogated as described in the <a class="reference external" href
 <span class="p">}</span>
 
 <span class="n">PYBIND11_MODULE</span><span class="p">(</span><span class="n">lib_downstream</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">m</span><span class="p">.</span><span class="n">def</span><span class="p">(</span><span class="s">&quot;do_something&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">do_something</span><span class="p">);</span>
+<span class="w">    </span><span class="n">m</span><span class="p">.</span><span class="n">def</span><span class="p">(</span><span class="s">"do_something"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">do_something</span><span class="p">);</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -423,7 +424,7 @@ which can be interrogated as described in the <a class="reference external" href
 <p>In some scenarios, it may be more convenient to construct the search index inside C++,
 e.g., if the dataset to be searched is not available before the call to the C++ function.
 This can be accommodated by accepting a <code class="docutils literal notranslate"><span class="pre">uintptr_t</span></code> to a <code class="docutils literal notranslate"><span class="pre">knncolle::Builder</span></code> in the C++ code:</p>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&quot;knncolle_py.h&quot;</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"knncolle_py.h"</span>
 
 <span class="kt">int</span><span class="w"> </span><span class="nf">do_something_mk2</span><span class="p">(</span><span class="kt">uintptr_t</span><span class="w"> </span><span class="n">ptr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">builder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">knncolle_py</span><span class="o">::</span><span class="n">cast_builder</span><span class="p">(</span><span class="n">ptr</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">ptr</span><span class="p">;</span>
@@ -434,7 +435,7 @@ This can be accommodated by accepting a <code class="docutils literal notranslat
 <span class="p">}</span>
 
 <span class="n">PYBIND11_MODULE</span><span class="p">(</span><span class="n">lib_downstream</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">m</span><span class="p">.</span><span class="n">def</span><span class="p">(</span><span class="s">&quot;do_something_mk2&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">do_something_mk2</span><span class="p">);</span>
+<span class="w">    </span><span class="n">m</span><span class="p">.</span><span class="n">def</span><span class="p">(</span><span class="s">"do_something_mk2"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">do_something_mk2</span><span class="p">);</span>
 <span class="p">}</span>
 </pre></div>
 </div>
