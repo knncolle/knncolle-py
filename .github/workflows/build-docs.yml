@@ -11,12 +11,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Find supported Python
+        uses: BiocPy/find-supported-python@v1
+        id: find-version
 
       - name: Set up python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
-          python-version: 3.14
+          python-version: ${{ steps.find-version.outputs.version }}
           cache: 'pip'
 
       - name: Install dependencies
