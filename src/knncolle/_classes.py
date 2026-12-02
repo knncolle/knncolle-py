@@ -1,5 +1,7 @@
 from abc import ABC
 from . import _lib_knncolle as lib
+from functools import singledispatch
+import warnings
 
 
 class Parameters(ABC):
@@ -46,8 +48,22 @@ class Builder:
 class Index(ABC):
     """
     Abstract base class for a prebuilt nearest neighbor-search index.
-    This is typically created by :py:class:`~knncolle.build_index` and can be used in functions like :py:func:`~knncolle.find_knn`.
     Each search algorithm should implement its own subclass.
+    Instances of a subclass are typically created by :py:class:`~knncolle.build_index` with an appropriate :py:class:`~Parameters` instance.
+
+    Developers of an ``Index`` subclass are expected to provide methods for the following generics:
+
+    - :py:func:`~num_observations`
+    - :py:func:`~num_dimensions`
+
+    They may also provide methods for any number of these generics:
+
+    - :py:func:`~knncolle.find_knn`
+    - :py:func:`~knncolle.find_distance`
+    - :py:func:`~knncolle.find_neighbors`
+    - :py:func:`~knncolle.query_knn`
+    - :py:func:`~knncolle.query_distance`
+    - :py:func:`~knncolle.query_neighbors`
     """
     pass
 
@@ -58,14 +74,17 @@ class GenericIndex(Index):
     This pointer can be passed into package C++ code to execute nearest neighbor searches via the **knncolle** C++ library.
     The associated memory is automatically freed upon garbage collection.
 
+    A search algorithm is allowed to use a ``GenericIndex`` subclass if the algorithm is implemented via **knncolle**'s C++ interface.
+    If so, methods for all generics (e.g., :py:func:`~knncolle.find_knn` and friends) are automatically implemented.
+
     Examples:
         >>> import knncolle
         >>> import numpy
         >>> y = numpy.random.rand(200, 10)
         >>> idx = knncolle.build_index(knncolle.KmknnParameters(), y)
         >>> idx.ptr # pass this into C++ code as a std::uintptr_t.
-        >>> idx.num_observations()
-        >>> idx.num_dimensions()
+        >>> knncolle.num_observations(idx)
+        >>> knncolle.num_dimensions(idx)
     """
 
     def __init__(self, ptr: int):
@@ -85,16 +104,46 @@ class GenericIndex(Index):
         """Frees the index in C++."""
         lib.free_prebuilt(self._ptr)
 
-    def num_observations(self) -> int:
-        """
-        Returns:
-            Number of observations in this index.
-        """
-        return lib.generic_num_obs(self._ptr)
+    def num_observations(self):
+        warnings.warn("use 'num_observations(X)' instead", category=FutureWarning)
+        return num_observations(self)
 
-    def num_dimensions(self) -> int:
-        """
-        Returns:
-            Number of dimensions in this index.
-        """
-        return lib.generic_num_dims(self._ptr)
+    def num_dimensions(self):
+        warnings.warn("use 'num_dimensions(X)' instead", category=FutureWarning)
+        return num_dimensions(self)
+
+
+@singledispatch
+def num_observations(X: Index) -> int:
+    """
+    Args:
+        X:
+            An :py:class:`~Index` object.
+
+    Returns:
+        Number of observations in this index.
+    """
+    raise NotImplementedError("no available method for '" + str(type(X)) + "'")
+
+
+@num_observations.register
+def _num_observations_generic(X: GenericIndex) -> int:
+    return lib.generic_num_obs(X._ptr)
+
+
+@singledispatch
+def num_dimensions(X: Index) -> int:
+    """
+    Args:
+        X:
+            An :py:class:`~Index` object.
+
+    Returns:
+        Number of dimensions in this index.
+    """
+    raise NotImplementedError("no available method for '" + str(type(X)) + "'")
+
+
+@num_dimensions.register
+def _num_dimensions_generic(X: GenericIndex) -> int:
+    return lib.generic_num_dims(X._ptr)
