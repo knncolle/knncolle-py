@@ -13,8 +13,17 @@ jobs:
       matrix:
         os: [ 'ubuntu-latest', 'macos-latest' ]
         python-version: [ 'latest', 'oldest' ]
+        build-type: [ 'default' ]
+        include:
+          - os: 'ubuntu-latest'
+            python-version: 'latest'
+            build-type: 'no-gil'
+          - os: 'macos-latest'
+            python-version: 'latest'
+            build-type: 'no-gil'
 
-    name: ${{matrix.os}}, ${{ matrix.python-version }} Python
+
+    name: ${{matrix.os}}, ${{ matrix.python-version }} Python, ${{ matrix.build-type }}
     steps:
       - uses: actions/checkout@v7
 
@@ -27,7 +36,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ steps.find-version.outputs.version }}
+          python-version: ${{ format('{0}{1}', steps.find-version.outputs.version, case(matrix.build-type == 'no-gil', 't', '')) }}
           cache: 'pip'
 
       - name: Get latest CMake
