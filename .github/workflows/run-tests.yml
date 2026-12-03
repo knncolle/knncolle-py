@@ -38,7 +38,8 @@ jobs:
           echo "def test_docstrings():" > tests/test_docstrings.py
           cat src/knncolle/*.py | sed "s/^/#/" | sed "s/^# *>>> /    /" >> tests/test_docstrings.py
 
-      - name: Test with tox
-        run: |
-          pip install tox
-          tox -vvv
+      - name: Install the package
+        run: python3 -m pip install --group test .
+
+      - name: Test the package
+        run: python3 -m pytest --cov=knncolle

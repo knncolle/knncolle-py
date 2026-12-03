@@ -57,3 +57,5 @@ MANIFEST
 
 src/knncolle/_lib_knncolle.py
 tests/test_docstrings.py
+skbuild/
+quick-install.sh
